@@ -1,0 +1,1045 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Front-End Agent Demo</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #090b10;
+      --panel: #111620;
+      --panel-2: #151b28;
+      --panel-3: #1b2332;
+      --line: #2a3445;
+      --line-soft: rgba(255, 255, 255, 0.08);
+      --text: #eef3ff;
+      --muted: #9aa8bd;
+      --quiet: #68778d;
+      --blue: #65b7ff;
+      --green: #5ce0a7;
+      --amber: #f2bf5e;
+      --red: #ff7f8a;
+      --violet: #b99cff;
+      --shadow: 0 24px 70px rgba(0, 0, 0, 0.36);
+      --radius: 8px;
+      --font: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: var(--font);
+      color: var(--text);
+      background:
+        radial-gradient(circle at 15% 0%, rgba(101, 183, 255, 0.16), transparent 34%),
+        radial-gradient(circle at 90% 12%, rgba(92, 224, 167, 0.12), transparent 29%),
+        linear-gradient(180deg, #0b0f16 0%, var(--bg) 38%, #07090d 100%);
+    }
+
+    button,
+    input,
+    textarea {
+      font: inherit;
+    }
+
+    button {
+      cursor: pointer;
+    }
+
+    .app {
+      width: min(1500px, calc(100% - 32px));
+      min-height: 100vh;
+      margin: 0 auto;
+      padding: 24px 0;
+      display: grid;
+      grid-template-rows: auto 1fr;
+      gap: 18px;
+    }
+
+    .topbar {
+      border: 1px solid var(--line-soft);
+      background: rgba(13, 18, 27, 0.72);
+      backdrop-filter: blur(18px);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 18px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 18px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      min-width: 0;
+    }
+
+    .mark {
+      width: 44px;
+      height: 44px;
+      border-radius: var(--radius);
+      display: grid;
+      place-items: center;
+      color: #071018;
+      background: linear-gradient(135deg, var(--blue), var(--green));
+      box-shadow: 0 12px 32px rgba(101, 183, 255, 0.24);
+      flex: 0 0 auto;
+    }
+
+    .mark svg {
+      width: 24px;
+      height: 24px;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: clamp(1.15rem, 2vw, 1.7rem);
+      letter-spacing: 0;
+      line-height: 1.08;
+    }
+
+    .subtitle {
+      margin: 6px 0 0;
+      color: var(--muted);
+      max-width: 740px;
+      line-height: 1.45;
+      font-size: 0.95rem;
+    }
+
+    .metrics {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(92px, 1fr));
+      gap: 8px;
+      flex: 0 0 auto;
+    }
+
+    .metric {
+      border: 1px solid var(--line-soft);
+      background: rgba(255, 255, 255, 0.035);
+      border-radius: var(--radius);
+      padding: 10px 12px;
+      min-width: 92px;
+    }
+
+    .metric strong {
+      display: block;
+      font-size: 1rem;
+      line-height: 1.1;
+    }
+
+    .metric span {
+      display: block;
+      margin-top: 3px;
+      color: var(--quiet);
+      font-size: 0.76rem;
+      white-space: nowrap;
+    }
+
+    .workspace {
+      display: grid;
+      grid-template-columns: minmax(320px, 0.84fr) minmax(420px, 1.16fr);
+      gap: 18px;
+      min-height: 0;
+    }
+
+    .panel {
+      min-height: 0;
+      border: 1px solid var(--line-soft);
+      background: rgba(17, 22, 32, 0.78);
+      backdrop-filter: blur(18px);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+    }
+
+    .chat-panel {
+      display: grid;
+      grid-template-rows: auto 1fr auto;
+      overflow: hidden;
+    }
+
+    .panel-head {
+      padding: 16px 18px;
+      border-bottom: 1px solid var(--line-soft);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .panel-title {
+      margin: 0;
+      font-size: 0.95rem;
+      letter-spacing: 0.02em;
+    }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      border: 1px solid rgba(92, 224, 167, 0.26);
+      color: #b9ffdf;
+      background: rgba(92, 224, 167, 0.08);
+      border-radius: 999px;
+      padding: 7px 10px;
+      font-size: 0.78rem;
+      white-space: nowrap;
+    }
+
+    .pulse {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--green);
+      box-shadow: 0 0 0 rgba(92, 224, 167, 0.8);
+      animation: pulse 1.5s infinite;
+    }
+
+    @keyframes pulse {
+      0% { box-shadow: 0 0 0 0 rgba(92, 224, 167, 0.55); }
+      70% { box-shadow: 0 0 0 10px rgba(92, 224, 167, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(92, 224, 167, 0); }
+    }
+
+    .messages {
+      padding: 18px;
+      overflow: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      scroll-behavior: smooth;
+    }
+
+    .message {
+      display: grid;
+      gap: 8px;
+      max-width: 92%;
+      animation: rise 0.28s ease-out both;
+    }
+
+    @keyframes rise {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .message.user {
+      align-self: flex-end;
+    }
+
+    .message.agent {
+      align-self: flex-start;
+    }
+
+    .bubble {
+      border: 1px solid var(--line-soft);
+      border-radius: var(--radius);
+      padding: 12px 13px;
+      line-height: 1.48;
+      font-size: 0.92rem;
+    }
+
+    .user .bubble {
+      background: linear-gradient(135deg, rgba(101, 183, 255, 0.24), rgba(92, 224, 167, 0.16));
+      border-color: rgba(101, 183, 255, 0.28);
+    }
+
+    .agent .bubble {
+      background: rgba(255, 255, 255, 0.045);
+    }
+
+    .meta {
+      color: var(--quiet);
+      font-size: 0.74rem;
+      padding: 0 2px;
+    }
+
+    .thinking {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      min-width: 56px;
+    }
+
+    .thinking i {
+      width: 7px;
+      height: 7px;
+      display: block;
+      border-radius: 50%;
+      background: var(--blue);
+      animation: bounce 1s infinite ease-in-out;
+    }
+
+    .thinking i:nth-child(2) { animation-delay: 0.12s; background: var(--green); }
+    .thinking i:nth-child(3) { animation-delay: 0.24s; background: var(--amber); }
+
+    @keyframes bounce {
+      0%, 80%, 100% { transform: scale(0.6); opacity: 0.55; }
+      40% { transform: scale(1); opacity: 1; }
+    }
+
+    .composer {
+      padding: 16px;
+      border-top: 1px solid var(--line-soft);
+      display: grid;
+      gap: 12px;
+      background: rgba(8, 12, 18, 0.36);
+    }
+
+    .examples {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding-bottom: 2px;
+    }
+
+    .example-btn {
+      flex: 0 0 auto;
+      border: 1px solid var(--line);
+      background: rgba(255, 255, 255, 0.045);
+      color: var(--muted);
+      border-radius: 999px;
+      padding: 8px 11px;
+      font-size: 0.8rem;
+      transition: 0.18s ease;
+    }
+
+    .example-btn:hover {
+      color: var(--text);
+      border-color: rgba(101, 183, 255, 0.45);
+      background: rgba(101, 183, 255, 0.1);
+    }
+
+    .input-row {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 10px;
+      align-items: end;
+    }
+
+    textarea {
+      width: 100%;
+      min-height: 68px;
+      max-height: 140px;
+      resize: vertical;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      color: var(--text);
+      background: rgba(3, 6, 10, 0.45);
+      outline: none;
+      padding: 12px 13px;
+      line-height: 1.4;
+    }
+
+    textarea:focus {
+      border-color: rgba(101, 183, 255, 0.68);
+      box-shadow: 0 0 0 4px rgba(101, 183, 255, 0.1);
+    }
+
+    .send {
+      height: 44px;
+      min-width: 48px;
+      border: 0;
+      border-radius: var(--radius);
+      color: #071018;
+      background: linear-gradient(135deg, var(--blue), var(--green));
+      display: grid;
+      place-items: center;
+      box-shadow: 0 12px 24px rgba(101, 183, 255, 0.22);
+      transition: transform 0.18s ease, filter 0.18s ease;
+    }
+
+    .send:hover {
+      transform: translateY(-1px);
+      filter: brightness(1.05);
+    }
+
+    .send:disabled {
+      cursor: not-allowed;
+      filter: grayscale(0.8) brightness(0.7);
+      transform: none;
+    }
+
+    .send svg {
+      width: 21px;
+      height: 21px;
+    }
+
+    .right-grid {
+      display: grid;
+      grid-template-rows: minmax(260px, 0.92fr) minmax(220px, 0.72fr);
+      gap: 18px;
+      min-height: 0;
+    }
+
+    .agent-panel {
+      display: grid;
+      grid-template-rows: auto 1fr;
+      overflow: hidden;
+    }
+
+    .agent-body {
+      min-height: 0;
+      display: grid;
+      grid-template-columns: minmax(260px, 0.9fr) minmax(280px, 1.1fr);
+      gap: 1px;
+      background: var(--line-soft);
+      overflow: hidden;
+    }
+
+    .steps,
+    .flow-wrap,
+    .summary-wrap,
+    .telemetry {
+      background: rgba(17, 22, 32, 0.9);
+    }
+
+    .steps {
+      padding: 16px;
+      overflow: auto;
+    }
+
+    .step {
+      position: relative;
+      display: grid;
+      grid-template-columns: 32px 1fr;
+      gap: 10px;
+      padding: 0 0 15px;
+      color: var(--muted);
+    }
+
+    .step:not(:last-child)::after {
+      content: "";
+      position: absolute;
+      left: 15px;
+      top: 32px;
+      bottom: 0;
+      width: 1px;
+      background: var(--line);
+    }
+
+    .step-icon {
+      width: 32px;
+      height: 32px;
+      border: 1px solid var(--line);
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+      color: var(--quiet);
+      background: var(--panel-2);
+      z-index: 1;
+    }
+
+    .step.active .step-icon {
+      color: #071018;
+      border-color: transparent;
+      background: var(--amber);
+      box-shadow: 0 0 0 5px rgba(242, 191, 94, 0.1);
+    }
+
+    .step.done .step-icon {
+      color: #071018;
+      border-color: transparent;
+      background: var(--green);
+    }
+
+    .step-title {
+      margin: 1px 0 4px;
+      color: var(--text);
+      font-weight: 700;
+      font-size: 0.9rem;
+    }
+
+    .step-desc {
+      margin: 0;
+      line-height: 1.4;
+      font-size: 0.8rem;
+    }
+
+    .flow-wrap {
+      padding: 16px;
+      overflow: auto;
+    }
+
+    .flow {
+      min-width: 310px;
+      display: grid;
+      gap: 13px;
+      align-content: start;
+    }
+
+    .node {
+      border: 1px solid var(--line);
+      background: rgba(255, 255, 255, 0.04);
+      border-radius: var(--radius);
+      padding: 11px 12px;
+      line-height: 1.35;
+      position: relative;
+      animation: rise 0.24s ease-out both;
+    }
+
+    .node.root {
+      border-color: rgba(101, 183, 255, 0.46);
+      background: rgba(101, 183, 255, 0.1);
+    }
+
+    .node strong {
+      display: block;
+      font-size: 0.86rem;
+      margin-bottom: 4px;
+    }
+
+    .node span {
+      display: block;
+      color: var(--muted);
+      font-size: 0.76rem;
+    }
+
+    .branches {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(130px, 1fr));
+      gap: 12px;
+      position: relative;
+      padding-top: 12px;
+    }
+
+    .branches::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: 18%;
+      right: 18%;
+      height: 1px;
+      background: var(--line);
+    }
+
+    .branches .node::before {
+      content: "";
+      position: absolute;
+      top: -13px;
+      left: 50%;
+      width: 1px;
+      height: 12px;
+      background: var(--line);
+    }
+
+    .bottom-grid {
+      display: grid;
+      grid-template-columns: 1fr 0.75fr;
+      gap: 18px;
+      min-height: 0;
+    }
+
+    .summary-wrap,
+    .telemetry {
+      border: 1px solid var(--line-soft);
+      border-radius: var(--radius);
+      overflow: hidden;
+      display: grid;
+      grid-template-rows: auto 1fr;
+      min-height: 0;
+    }
+
+    .mini-head {
+      padding: 13px 15px;
+      border-bottom: 1px solid var(--line-soft);
+      display: flex;
+      justify-content: space-between;
+      gap: 10px;
+      align-items: center;
+    }
+
+    .mini-head h3 {
+      margin: 0;
+      font-size: 0.9rem;
+    }
+
+    .summary {
+      padding: 15px;
+      overflow: auto;
+      color: var(--muted);
+      line-height: 1.5;
+      font-size: 0.9rem;
+    }
+
+    .summary ul {
+      margin: 10px 0 0;
+      padding-left: 18px;
+    }
+
+    .summary li {
+      margin: 7px 0;
+    }
+
+    .log {
+      padding: 14px 15px;
+      display: grid;
+      gap: 10px;
+      align-content: start;
+      overflow: auto;
+    }
+
+    .log-row {
+      display: grid;
+      grid-template-columns: 66px 1fr;
+      gap: 10px;
+      align-items: start;
+      color: var(--muted);
+      font-size: 0.78rem;
+      line-height: 1.35;
+      animation: rise 0.22s ease-out both;
+    }
+
+    .log-time {
+      color: var(--quiet);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .progress {
+      width: 100%;
+      height: 8px;
+      overflow: hidden;
+      border-radius: 99px;
+      border: 1px solid var(--line);
+      background: rgba(255, 255, 255, 0.04);
+    }
+
+    .progress span {
+      display: block;
+      width: var(--progress, 0%);
+      height: 100%;
+      background: linear-gradient(90deg, var(--blue), var(--green));
+      transition: width 0.35s ease;
+    }
+
+    .tag {
+      color: var(--blue);
+      font-size: 0.78rem;
+      font-weight: 700;
+    }
+
+    @media (max-width: 1080px) {
+      .workspace,
+      .agent-body,
+      .bottom-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .right-grid {
+        grid-template-rows: auto auto;
+      }
+
+      .topbar {
+        align-items: flex-start;
+        flex-direction: column;
+      }
+
+      .metrics {
+        width: 100%;
+      }
+
+      .chat-panel {
+        min-height: 620px;
+      }
+    }
+
+    @media (max-width: 640px) {
+      .app {
+        width: min(100% - 20px, 1500px);
+        padding: 10px 0;
+        gap: 10px;
+      }
+
+      .topbar,
+      .panel-head,
+      .composer,
+      .messages,
+      .steps,
+      .flow-wrap {
+        padding: 12px;
+      }
+
+      .brand {
+        align-items: flex-start;
+      }
+
+      .mark {
+        width: 38px;
+        height: 38px;
+      }
+
+      .metrics {
+        grid-template-columns: 1fr;
+      }
+
+      .workspace,
+      .right-grid,
+      .bottom-grid {
+        gap: 10px;
+      }
+
+      .input-row {
+        grid-template-columns: 1fr;
+      }
+
+      .send {
+        width: 100%;
+      }
+
+      .message {
+        max-width: 100%;
+      }
+
+      .branches {
+        grid-template-columns: 1fr;
+      }
+
+      .branches::before,
+      .branches .node::before {
+        display: none;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <header class="topbar">
+      <div class="brand">
+        <div class="mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none">
+            <path d="M12 3l7.5 4.3v8.6L12 20.2l-7.5-4.3V7.3L12 3Z" stroke="currentColor" stroke-width="1.8"/>
+            <path d="M8 11.8h8M12 8v8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+          </svg>
+        </div>
+        <div>
+          <h1>Front-End Agent Workflow Demo</h1>
+          <p class="subtitle">A single-page simulation of an AI agent that interprets requests, decomposes work, executes subtasks, and returns a clear final summary.</p>
+        </div>
+      </div>
+      <div class="metrics" aria-label="Agent metrics">
+        <div class="metric"><strong id="metricTasks">18</strong><span>tasks analyzed</span></div>
+        <div class="metric"><strong id="metricLatency">1.8s</strong><span>avg planning</span></div>
+        <div class="metric"><strong id="metricConfidence">94%</strong><span>confidence</span></div>
+      </div>
+    </header>
+
+    <section class="workspace">
+      <section class="panel chat-panel" aria-label="Task chat">
+        <div class="panel-head">
+          <h2 class="panel-title">Task Console</h2>
+          <div class="status-pill"><span class="pulse"></span><span id="agentStatus">Agent ready</span></div>
+        </div>
+        <div class="messages" id="messages" aria-live="polite"></div>
+        <form class="composer" id="taskForm">
+          <div class="examples" aria-label="Example tasks">
+            <button class="example-btn" type="button" data-task="Plan a product launch checklist for a new analytics dashboard">Product launch</button>
+            <button class="example-btn" type="button" data-task="Audit a landing page for conversion issues and propose improvements">Conversion audit</button>
+            <button class="example-btn" type="button" data-task="Prepare a customer support automation workflow for refund requests">Support workflow</button>
+            <button class="example-btn" type="button" data-task="Research competitors and summarize pricing opportunities for a SaaS tool">Competitive research</button>
+          </div>
+          <div class="input-row">
+            <textarea id="taskInput" placeholder="Ask the agent to plan, research, audit, or automate a workflow..."></textarea>
+            <button class="send" id="sendButton" type="submit" aria-label="Run agent">
+              <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <path d="M5 12h13M13 6l6 6-6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+            </button>
+          </div>
+        </form>
+      </section>
+
+      <section class="right-grid">
+        <section class="panel agent-panel" aria-label="Agent plan and flowchart">
+          <div class="panel-head">
+            <h2 class="panel-title">Agent Run</h2>
+            <span class="tag" id="runLabel">RUN-0427</span>
+          </div>
+          <div class="agent-body">
+            <div class="steps" id="steps"></div>
+            <div class="flow-wrap">
+              <div class="flow" id="flow"></div>
+            </div>
+          </div>
+        </section>
+
+        <section class="bottom-grid">
+          <section class="summary-wrap">
+            <div class="mini-head">
+              <h3>Final Summary</h3>
+              <span class="tag" id="summaryState">waiting</span>
+            </div>
+            <div class="summary" id="summary"></div>
+          </section>
+
+          <section class="telemetry">
+            <div class="mini-head">
+              <h3>Execution Log</h3>
+              <div class="progress" aria-label="Agent progress"><span id="progressBar"></span></div>
+            </div>
+            <div class="log" id="log"></div>
+          </section>
+        </section>
+      </section>
+    </section>
+  </main>
+
+  <script>
+    const messages = document.querySelector("#messages");
+    const form = document.querySelector("#taskForm");
+    const taskInput = document.querySelector("#taskInput");
+    const sendButton = document.querySelector("#sendButton");
+    const stepsEl = document.querySelector("#steps");
+    const flowEl = document.querySelector("#flow");
+    const summaryEl = document.querySelector("#summary");
+    const logEl = document.querySelector("#log");
+    const progressBar = document.querySelector("#progressBar");
+    const agentStatus = document.querySelector("#agentStatus");
+    const summaryState = document.querySelector("#summaryState");
+    const runLabel = document.querySelector("#runLabel");
+    const metricTasks = document.querySelector("#metricTasks");
+    const metricLatency = document.querySelector("#metricLatency");
+    const metricConfidence = document.querySelector("#metricConfidence");
+
+    const cannedPlans = {
+      "product launch": {
+        root: "Launch analytics dashboard",
+        summary: "The agent prepared a launch plan with positioning, QA, release coordination, measurement, and follow-up workstreams.",
+        branches: [
+          ["Market Positioning", "Define audience, promise, objections, and proof points."],
+          ["Release Readiness", "Verify tracking, access control, docs, and support paths."],
+          ["Launch Operations", "Schedule announcements, owner handoffs, and day-one monitoring."],
+          ["Post-Launch Learning", "Measure adoption, collect feedback, and prioritize fixes."]
+        ],
+        deliverables: ["Launch checklist with owners", "Risk register", "Success metrics dashboard", "Follow-up experiment queue"]
+      },
+      "conversion audit": {
+        root: "Audit landing page conversion",
+        summary: "The agent identified a conversion review process covering intent match, page clarity, trust signals, form friction, and experiment design.",
+        branches: [
+          ["Message Match", "Compare ad promise, headline, and first-screen value proposition."],
+          ["Friction Review", "Inspect form fields, pricing anxiety, page speed, and CTA clarity."],
+          ["Trust Signals", "Map social proof, security cues, case studies, and objections."],
+          ["Experiment Plan", "Rank changes by impact, effort, and measurement confidence."]
+        ],
+        deliverables: ["Prioritized issue list", "A/B test roadmap", "Copy recommendations", "Analytics event plan"]
+      },
+      "support workflow": {
+        root: "Automate refund support",
+        summary: "The agent designed an automation workflow that classifies refund intent, validates policy, routes exceptions, and keeps customers informed.",
+        branches: [
+          ["Intent Detection", "Classify refund request type, urgency, account status, and sentiment."],
+          ["Policy Check", "Verify eligibility window, product type, payment method, and fraud risk."],
+          ["Action Routing", "Auto-approve simple cases and escalate edge cases with context."],
+          ["Customer Updates", "Send status messages and log resolution details to CRM."]
+        ],
+        deliverables: ["Decision tree", "Escalation rules", "Customer message templates", "Audit trail fields"]
+      },
+      "competitive research": {
+        root: "Research SaaS competitors",
+        summary: "The agent built a research plan for competitor positioning, packaging, pricing gaps, and sales enablement takeaways.",
+        branches: [
+          ["Landscape Scan", "Identify direct, adjacent, and emerging competitors by segment."],
+          ["Pricing Matrix", "Compare plans, limits, trials, add-ons, and enterprise motions."],
+          ["Differentiation", "Find underserved jobs, switching triggers, and proof gaps."],
+          ["Recommendations", "Propose pricing tests and sales talk tracks."]
+        ],
+        deliverables: ["Competitor matrix", "Pricing opportunity brief", "Positioning notes", "Sales enablement summary"]
+      }
+    };
+
+    const baseSteps = [
+      ["Understand request", "Parse intent, scope, audience, constraints, and expected output."],
+      ["Decompose work", "Split the task into parallel workstreams with clear dependencies."],
+      ["Execute subtasks", "Simulate research, analysis, drafting, validation, and decision points."],
+      ["Synthesize result", "Merge findings into a concise answer with recommended next actions."]
+    ];
+
+    let running = false;
+    let runCount = 18;
+
+    function now() {
+      return new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+    }
+
+    function addMessage(role, text, thinking = false) {
+      const item = document.createElement("div");
+      item.className = `message ${role}`;
+      const meta = document.createElement("div");
+      meta.className = "meta";
+      meta.textContent = role === "user" ? "You" : "Agent";
+      const bubble = document.createElement("div");
+      bubble.className = "bubble";
+      if (thinking) {
+        bubble.innerHTML = '<span class="thinking" aria-label="Agent thinking"><i></i><i></i><i></i></span>';
+      } else {
+        bubble.textContent = text;
+      }
+      item.append(meta, bubble);
+      messages.appendChild(item);
+      messages.scrollTop = messages.scrollHeight;
+      return item;
+    }
+
+    function addLog(text) {
+      const row = document.createElement("div");
+      row.className = "log-row";
+      row.innerHTML = `<span class="log-time">${now()}</span><span>${text}</span>`;
+      logEl.prepend(row);
+    }
+
+    function getPlan(task) {
+      const lower = task.toLowerCase();
+      const key = Object.keys(cannedPlans).find(name => lower.includes(name.split(" ")[0]) || lower.includes(name.split(" ")[1] || name));
+      if (key) return cannedPlans[key];
+
+      const topic = task.length > 56 ? task.slice(0, 56).trim() + "..." : task;
+      return {
+        root: topic || "Custom agent task",
+        summary: "The agent created a pragmatic plan by clarifying the goal, splitting execution into workstreams, validating likely risks, and packaging next actions.",
+        branches: [
+          ["Clarify Goal", "Identify target user, desired output, constraints, and success criteria."],
+          ["Gather Context", "List required inputs, data sources, assumptions, and dependencies."],
+          ["Build Plan", "Sequence subtasks by impact, effort, ownership, and blocking risk."],
+          ["Validate Output", "Check quality, edge cases, delivery format, and follow-up actions."]
+        ],
+        deliverables: ["Scoped task brief", "Execution checklist", "Risk notes", "Final recommendation"]
+      };
+    }
+
+    function renderSteps(activeIndex = -1, doneThrough = -1) {
+      stepsEl.innerHTML = "";
+      baseSteps.forEach(([title, desc], index) => {
+        const step = document.createElement("div");
+        step.className = `step ${index <= doneThrough ? "done" : ""} ${index === activeIndex ? "active" : ""}`;
+        step.innerHTML = `
+          <div class="step-icon">${index <= doneThrough ? "✓" : index + 1}</div>
+          <div>
+            <p class="step-title">${title}</p>
+            <p class="step-desc">${desc}</p>
+          </div>
+        `;
+        stepsEl.appendChild(step);
+      });
+    }
+
+    function renderFlow(plan, visibleBranches = 0) {
+      flowEl.innerHTML = "";
+      const root = document.createElement("div");
+      root.className = "node root";
+      root.innerHTML = `<strong>${plan.root}</strong><span>Primary objective interpreted from the user's request.</span>`;
+      flowEl.appendChild(root);
+
+      const branches = document.createElement("div");
+      branches.className = "branches";
+      plan.branches.slice(0, visibleBranches).forEach(([title, desc]) => {
+        const node = document.createElement("div");
+        node.className = "node";
+        node.innerHTML = `<strong>${title}</strong><span>${desc}</span>`;
+        branches.appendChild(node);
+      });
+      flowEl.appendChild(branches);
+    }
+
+    function renderSummary(plan, completed = false) {
+      summaryState.textContent = completed ? "complete" : "waiting";
+      if (!completed) {
+        summaryEl.innerHTML = "Run a task to see the agent's synthesized outcome, deliverables, and recommended next action.";
+        return;
+      }
+      summaryEl.innerHTML = `
+        <p>${plan.summary}</p>
+        <ul>${plan.deliverables.map(item => `<li>${item}</li>`).join("")}</ul>
+      `;
+    }
+
+    function updateProgress(value) {
+      progressBar.style.setProperty("--progress", `${value}%`);
+    }
+
+    function wait(ms) {
+      return new Promise(resolve => setTimeout(resolve, ms));
+    }
+
+    async function runAgent(task) {
+      if (running) return;
+      running = true;
+      sendButton.disabled = true;
+      agentStatus.textContent = "Agent thinking";
+      summaryState.textContent = "running";
+      runCount += 1;
+      metricTasks.textContent = runCount;
+      metricLatency.textContent = `${(1.4 + Math.random() * 0.8).toFixed(1)}s`;
+      metricConfidence.textContent = `${Math.floor(91 + Math.random() * 7)}%`;
+      runLabel.textContent = `RUN-${String(427 + runCount).padStart(4, "0")}`;
+
+      const plan = getPlan(task);
+      renderSteps(0, -1);
+      renderFlow(plan, 0);
+      renderSummary(plan, false);
+      updateProgress(5);
+      addLog("Run initialized and request payload normalized.");
+
+      addMessage("user", task);
+      const thinkingMessage = addMessage("agent", "", true);
+
+      const events = [
+        ["Understand request", "Parsed intent, audience, constraints, and expected deliverable.", 0, 0, 20, 1],
+        ["Decompose work", "Generated four workstreams and mapped dependencies.", 1, 1, 45, 2],
+        ["Execute subtasks", "Simulated analysis across each workstream and collected outputs.", 2, 2, 74, 4],
+        ["Synthesize result", "Compressed findings into deliverables and next actions.", 3, 3, 100, 4]
+      ];
+
+      for (const [title, logText, active, done, progress, branchCount] of events) {
+        agentStatus.textContent = title;
+        renderSteps(active, done - 1);
+        await wait(650);
+        addLog(logText);
+        renderSteps(active, done);
+        renderFlow(plan, branchCount);
+        updateProgress(progress);
+        await wait(540);
+      }
+
+      thinkingMessage.remove();
+      addMessage("agent", `I decomposed "${plan.root}" into ${plan.branches.length} workstreams and prepared ${plan.deliverables.length} deliverables. The summary panel has the final output.`);
+      renderSummary(plan, true);
+      agentStatus.textContent = "Agent ready";
+      sendButton.disabled = false;
+      running = false;
+    }
+
+    form.addEventListener("submit", event => {
+      event.preventDefault();
+      const task = taskInput.value.trim();
+      if (!task || running) return;
+      taskInput.value = "";
+      runAgent(task);
+    });
+
+    document.querySelectorAll(".example-btn").forEach(button => {
+      button.addEventListener("click", () => {
+        taskInput.value = button.dataset.task;
+        taskInput.focus();
+      });
+    });
+
+    taskInput.addEventListener("keydown", event => {
+      if (event.key === "Enter" && (event.metaKey || event.ctrlKey)) {
+        form.requestSubmit();
+      }
+    });
+
+    renderSteps();
+    renderFlow(getPlan("Plan a product launch checklist for a new analytics dashboard"), 4);
+    renderSummary(null, false);
+    updateProgress(0);
+    addLog("Idle. Awaiting task input.");
+    addMessage("agent", "Give me a task and I will simulate an agent run: understand it, break it into workstreams, execute each step, and summarize the result.");
+  </script>
+</body>
+</html>
